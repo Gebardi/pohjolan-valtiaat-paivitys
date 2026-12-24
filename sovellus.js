@@ -3,10 +3,10 @@
  window.Audio=function(...a){const e=new A(...a);all.add(e);return e};
  if(C)window.AudioContext=class extends C{constructor(...a){super(...a);ctx.add(this)}};
  document.addEventListener('visibilitychange',()=>{const v=document.querySelector('video');if(document.hidden){was=[...all,...(v?[v]:[])].filter(e=>!e.paused);was.forEach(e=>e.pause());ctx.forEach(c=>c.suspend())}else{ctx.forEach(c=>c.resume());was.forEach(e=>e.play().catch(()=>{}));was=[]}})}
-/* Vain Android-sovelluksessa: puhelimen takaisin-nappi sulkee ensin kuplan tai ikkunan, sitten palaa karttaan ja lopuksi siirtää pelin taustalle */
+/* Vain Android-sovelluksessa: puhelimen takaisin-nappi ei tee mitään alkuvideon aikana, muuten se sulkee ensin kuplan tai ikkunan, sitten palaa karttaan ja lopuksi siirtää pelin taustalle */
 {const App=window.Capacitor?.Plugins?.App,$=i=>document.getElementById(i),go=a=>{const b=document.createElement('button');b.dataset.a=a;b.hidden=true;document.body.append(b);b.click();b.remove()};
  App?.addListener('backButton',()=>{const d=$('dlg'),x=document.querySelector('#bub:not([hidden]) .xx');
-  if($('intro')?.className.includes('on')&&!$('intro').className.includes('ti'))go('intro:9');
+  if($('intro')?.className.includes('on')&&!$('intro').className.includes('ti'))document.querySelector('#ir:not([style*=hidden]) button')?.click(); /* alkuvideota ei voi ohittaa */
   else if(d?.open){if(window.game?.S?.t>0)go('close:1')}
   else if(x)x.click();
   else if($('nav-kartta')&&$('nav-kartta').getAttribute('aria-current')!=='true')go('tab:kartta');
