@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fi"><head><meta charset="utf-8">
 <title>Pohjolan Valtiaat</title><link rel="manifest" href="peli.webmanifest"><link rel="icon" href="kuvake-192.png"><link rel="apple-touch-icon" href="kuvake-180.png"><meta name="theme-color" content="#121b1d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Valtiaat"><meta name="description" content="Pohjolan Valtiaat: suomalainen viikinkistrategiapeli selaimessa.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="pv-versio" content="20">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="pv-versio" content="21">
 <link rel="stylesheet" href="f/fontit.css">
 <style>
 :root{color-scheme:dark;--bg:#1c2829;--deep:#121b1d;--panel:#283738;--line:#43534f;--ink:#f4ecdc;--dim:#b9c0b2;--red:#f08a3c;--sun:#e8b64c;--ok:#86e3ae}
@@ -702,6 +702,7 @@ function film(src,pic,loop,end){let v=$('iv');const e=$('intro');if(!v){e.innerH
  v.poster=pic;v.loop=!!loop;v.muted=!!loop||!SND.cfg.f;v.volume=SND.cfg.k?.35:1;v.onended=end||null;v.src=src;v.classList.remove('in');void v.offsetWidth;v.classList.add('in');v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
 function closeFilm(){SND.hush();const v=$('iv');if(v){v.onended=null;v.pause();v.removeAttribute('src');v.load()}$('intro').className='';$('intro').innerHTML='';iS=-1}
 function title(old){iS=50;$('intro').className='on ti';film('v0.mp4','kyla0.jpg',1);$('it').innerHTML=`<h1>Pohjolan Valtiaat</h1><p>${old?`${esc(S.name)} odottaa sinua.`:'Rakenna suvullesi koti, tutki sumua ja kohtaa neljä naapurikansaa.'}</p><div class="row">${old?'<button class="go gr" data-a="alku:0">Jatka peliä</button><button data-a="alku:1">Uusi saaga</button>':'<button class="go gr" data-a="alku:1">Aloita saaga</button>'}</div>`}
+/* Kertojan puhe saa aina loppua ennen seuraavaa kohtausta (viimeinen puhe on videota pidempi), odotus enintään 4,5 s. */
 /* Alkuvideota ei voi ohittaa. Nappi tulee vasta lopussa, tai jos video ei lähde pyörimään 6 sekuntiin (esim. iPhonen virransäästö), jotta peli ei jää jumiin. */
 /* Pelin tekijän esittely alkuvideoiden jälkeen: logo rakentuu fanfaarin iskuihin (musiikissa kilpi .04, kirveet .56 ja 1.1, korppi 2.24, lankku 2.8, kiilto 3.36 s; ääni alkaa .38 s kuvan jälkeen),
    sitten kylä häivytetään esiin. Ei nappia eikä ohitusta */
@@ -712,7 +713,7 @@ const SGL=()=>{const im=(k,x,y,w,h,c)=>`<g class="so ${c}"><image href="sg_${k}.
 function suorni(){const e=$('intro');closeFilm();iS=60;e.className='on sg';e.innerHTML=SGL();SND.fanf();const ohi=(f,ms)=>setTimeout(()=>iS===60&&f(),ms);ohi(()=>e.classList.add('pois'),6700);ohi(closeFilm,8200)}
 function intro(n){if(n==TAR.length){suorni();return}if(n>TAR.length||n<0){closeFilm();return}iS=n;SND.say(n);if(!n)['kilpi','kirves','korppi','lankku'].forEach(k=>new Image().src=`sg_${k}.webp`);const[p,x]=TAR[n],nap=k=>{const e=$('ir');if(iS===n&&e)e.style.visibility=k?'':'hidden'};$('intro').className='on';let t=-1,s=0;
  const w=setInterval(()=>{const v=$('iv');if(iS!==n||!v)return clearInterval(w);if(document.hidden)return;s=v.currentTime===t?s+1:0;t=v.currentTime;nap(s>5||v.error)},1000);
- film(`v${n+1}.mp4`,p+'.jpg',0,()=>{if(iS!==n)return;clearInterval(w);intro(n+1)});$('it').innerHTML=`<p>${x}${n==2?esc(S.name)+'.':''}</p><div class="row" id="ir" style="visibility:hidden"><button class="go gr" data-a="intro:${n+1}">Jatka</button></div>`}
+ film(`v${n+1}.mp4`,p+'.jpg',0,()=>{if(iS!==n)return;clearInterval(w);let k=0;const j=()=>{if(iS!==n)return;SND.puhuu&&k++<30?setTimeout(j,150):setTimeout(()=>iS===n&&intro(n+1),k?450:0)};j()});$('it').innerHTML=`<p>${x}${n==2?esc(S.name)+'.':''}</p><div class="row" id="ir" style="visibility:hidden"><button class="go gr" data-a="intro:${n+1}">Jatka</button></div>`}
 const btn=(a,t,dis,go)=>`<button data-a="${a}" id="x-${a.replace(/\W/g,'-')}" ${dis?'disabled':''} class="${go?'go':''}">${t}</button>`;
 const heroSvg=c=>`<img src="h_${c}.jpg" alt="" class="por">`;
 const evL=()=>S.ev.dp!=null?DE[S.ev.dp](S.ev.z,S.ev.o):S.ev.sp!=null?SP[S.ev.sp](S.ev.z):EV[S.ev.n](S.ev.z);
