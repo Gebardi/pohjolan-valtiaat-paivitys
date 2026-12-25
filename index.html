@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fi"><head><meta charset="utf-8">
 <title>Pohjolan Valtiaat</title><link rel="manifest" href="peli.webmanifest"><link rel="icon" href="kuvake-192.png"><link rel="apple-touch-icon" href="kuvake-180.png"><meta name="theme-color" content="#121b1d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Valtiaat"><meta name="description" content="Pohjolan Valtiaat: suomalainen viikinkistrategiapeli selaimessa.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="pv-versio" content="21">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="pv-versio" content="22">
 <link rel="stylesheet" href="f/fontit.css">
 <style>
 :root{color-scheme:dark;--bg:#1c2829;--deep:#121b1d;--panel:#283738;--line:#43534f;--ink:#f4ecdc;--dim:#b9c0b2;--red:#f08a3c;--sun:#e8b64c;--ok:#86e3ae}
@@ -246,7 +246,7 @@ const PTH={sota:{n:'Sotaherra',d:'Hyökkäys +20 %, koulutus 35 % nopeampi.'},ra
 const WLD=[{n:'Tyyni vuosi',d:'Tavallinen maailma.'},{n:'Ankara vuosi',d:'Ruoka −15 %, puu +20 %.',b:{r:-.15,p:.2}},{n:'Rautainen maa',d:'Kivi +25 %, ruoka −10 %.',b:{k:.25,r:-.1}},{n:'Kultaranta',d:'Kulta +25 %, puu −10 %.',b:{g:.25,p:-.1}},{n:'Levoton raja',d:'Naapurit ryöstävät useammin, leireistä saa enemmän saalista.',raid:1.35,loot:1.6},{n:'Muinainen maa',d:'Paljon raunioita, tieto +25 %.',ruin:10,kn:1.25}];
 const is=p=>S.path===p,wl=()=>WLD[S.wld||0],conq=()=>S.riv.filter(r=>r&&!r.alive).length;
 /* Kartat: w,h = koko, g = maastoläiskät [laji, määrä, koko], s = kuvasarja (m kesä, r ruska, t talvi) */
-const MAPS={jarvi:{n:'Järvimaa',d:'Vihreää metsää ja kirkkaita järviä.',w:15,h:17,s:'m',g:[['m',17,6],['v',11,4],['p',12,3],['j',14,5]]},saari:{n:'Saaristo',d:'Vettä kaikkialla, maata vähän.',w:17,h:16,s:'m',g:[['m',14,4],['v',9,3],['p',8,2],['j',34,7]]},rannikko:{n:'Meren ranta',d:'Pitkä rannikko, ulapalla uusia saaria.',w:13,h:21,s:'m',sea:1,g:[['m',19,6],['v',10,4],['p',13,3],['j',6,3]]},ruska:{n:'Ruskakorpi',d:'Syksyn värit, sumua ja suolampia.',w:14,h:19,s:'r',g:[['m',26,7],['v',10,4],['p',8,3],['j',10,3]]},vuori:{n:'Kivikorpi',d:'Vuoria, joiden takana voi olla mitä vain.',w:16,h:17,s:'r',g:[['m',15,5],['v',24,6],['p',8,3],['j',8,3]]},lappi:{n:'Lapin tunturit',d:'Ikuinen talvi ja avara valkeus.',w:17,h:17,s:'t',g:[['m',13,5],['v',17,5],['p',10,3],['j',12,4]]}};
+const MAPS={jarvi:{n:'Järvimaa',d:'Vihreää metsää ja kirkkaita järviä.',w:17,h:19,s:'m',g:[['m',21,6],['v',14,4],['p',15,3],['j',18,5]]},saari:{n:'Saaristo',d:'Vettä kaikkialla, maata vähän.',w:19,h:18,s:'m',g:[['m',18,4],['v',11,3],['p',10,2],['j',43,7]]},rannikko:{n:'Meren ranta',d:'Pitkä rannikko, ulapalla uusia saaria.',w:15,h:23,s:'m',sea:1,g:[['m',24,6],['v',13,4],['p',16,3],['j',8,3]]},ruska:{n:'Ruskakorpi',d:'Syksyn värit, sumua ja suolampia.',w:16,h:21,s:'r',g:[['m',33,7],['v',13,4],['p',10,3],['j',13,3]]},vuori:{n:'Kivikorpi',d:'Vuoria, joiden takana voi olla mitä vain.',w:18,h:19,s:'r',g:[['m',19,5],['v',30,6],['p',10,3],['j',10,3]]},lappi:{n:'Lapin tunturit',d:'Ikuinen talvi ja avara valkeus.',w:19,h:19,s:'t',g:[['m',16,5],['v',21,5],['p',13,3],['j',15,4]]}};
 const kart=()=>MAPS[S.map]||MAPS.jarvi;
 /* Salaperäiset paikat: kuva d0-d8. [nimi, kuvaus, valinta, valinta]. z kasvaa aikakauden mukana */
 const SPN=['Noidan mökki','Laivan hylky','Peikon luola','Uhrilehto','Autio kylä','Kuninkaan kumpu','Näkin lähde','Vanha kaivos','Sammon siru'];
@@ -292,8 +292,8 @@ function fresh(name,diff,path='vapaa',map,len=1){
  nb(home).forEach((k,i)=>{S.tiles[k].t='mvpnnm'[i]});S.vs=[mkV(name,home,0,'')];S.vs[0].b.talo=0;
  const free=S.tiles.map((t,i)=>i).filter(i=>S.tiles[i].o<0&&dist(i,home)>1).sort(()=>Math.random()-.5),land=i=>{if(S.tiles[i].t=='j')S.tiles[i].t='n'};
  const n2=free.filter(i=>dist(i,home)==2),far=free.filter(i=>dist(i,home)>2),put=[n2[0],...far];
- put.slice(0,15).forEach((i,n)=>{const d=dist(i,home),z=n?1.2*(d-1)**1.45:2;S.tiles[i].c={...noArmy(),keihas:Math.ceil(z*.65),jousi:n?Math.floor(z*.4):0,ratsu:d>8?Math.floor(z*.15):0};land(i)});
- [n2[1],...put.slice(15,22+(wl().ruin||0))].forEach(i=>{S.tiles[i].x=1;land(i)});
+ put.slice(0,19).forEach((i,n)=>{const d=dist(i,home),z=n?1.2*(d-1)**1.45:2;S.tiles[i].c={...noArmy(),keihas:Math.ceil(z*.65),jousi:n?Math.floor(z*.4):0,ratsu:d>8?Math.floor(z*.15):0};land(i)});
+ [n2[1],...put.slice(19,28+(wl().ruin||0))].forEach(i=>{S.tiles[i].x=1;land(i)});
  places();see();sel=home;send={};center=true;log(`Suku nousi maihin. ${M.n}: ${M.d} ${wl().n}: ${wl().d}`);bsel='saha';born={}
 }
 /* Salaperäiset paikat sumuun: kahdeksan lajia ja kolme sirua */
@@ -395,7 +395,7 @@ function xp(n){const h=S.hero;if(!h)return;h.xp+=Math.round(n);while(h.xp>=need(
 const ttime=(u,v)=>U[u].s/(is('sota')?1.35:1)/(1+.15*(v.b.kasarmi-1)),vn=v=>S.vs.length>1?v.name+': ':'';
 /* Jos ruoka on loppu eikä sitä kerry, sotilaita palaa kotitiloilleen yksi kerrallaan. Ilman tätä liian iso armeija jumitti koko pelin */
 function nalka(dt){if(S.res.r>=1||rate('r')>=.03){S.nk=8;return}if((S.nk=(S.nk??8)-dt)>0)return;S.nk=8;const v=[...S.vs].sort((a,b)=>sum(b.army)-sum(a.army))[0],u=UK.filter(u=>v.army[u]).sort((a,b)=>v.army[b]-v.army[a])[0];if(!u)return;v.army[u]--;dirty=true;if(!(S.t-S.nh<90)){S.nh=S.t;log('Ruoka ei riitä koko armeijalle. Sotilaita palaa kotitiloilleen, kunnes ruokaa taas kertyy.',1)}}
-function step(dt,off){
+function step(dt,off){if(S.loppu)return;
  S.t+=dt;const C=cap();
  S.pile??={};for(const k of RK){const K=off?0:kasT(k);if(K)S.pile[k]=Math.max(S.pile[k]||0,Math.min(kasM(k),(S.pile[k]||0)+K*dt));const n=S.res[k]+(rate(k)-K)*dt;S.res[k]=Math.max(0,S.res[k]>C?Math.min(S.res[k],n):Math.min(C,n))}
  if(!off&&S.age>0&&(S.apu=(S.apu??APU)-dt)<=0){S.apu=APU;const k=RK.filter(k=>kasN(k)&&cap()-S.res[k]>=1).sort((a,b)=>S.pile[b]/kasM(b)-S.pile[a]/kasM(a))[0];if(k&&keraa(k))kasaLento(k,2)}
@@ -498,7 +498,9 @@ const saagat=()=>{try{return JSON.parse(localStorage.getItem('pv-saagat'))||{}}c
 const AUKI={raken:0,rauha:1,tutki:1,puolu:2,sota:2,vapaa:3},LAUKI=[0,1,2],DAUKI={'0.65':0,'1':1,'1.4':2},voitot=()=>{let n=0;try{n=+localStorage.getItem('pv-voitot')||0}catch{}return Math.max(n,Object.keys(saagat()).length)};
 const UUTTA=['','Rauhantekijän ja Tietäjän saagat, kartan valinta, normaali pituus ja normaalit vastustajat','Puolustajan ja Sotaherran saagat, pitkä saaga ja kovat vastustajat','Vapaa saaga'];
 const LUKKO='<svg width="16" height="18" viewBox="0 0 16 18" aria-hidden="true" style="flex:none"><path d="M4 8V5.500a4 4 0 0 1 8 0V8" fill="none" stroke="currentColor" stroke-width="2"/><rect x="1.500" y="8" width="13" height="9" rx="2" fill="currentColor"/></svg>';
-function win(x){if(S.won)return;const v0=voitot();S.won=1;S.speed=0;const sg=saagat(),mi=S.t/60|0,old=sg[S.path];sg[S.path]=old?Math.min(old,mi):mi;try{localStorage.setItem('pv-saagat',JSON.stringify(sg));localStorage.setItem('pv-voitot',v0+1)}catch{}save();const uu=UUTTA[v0+1];SND.play('aika');S.path=='raken'?SND.say(3,4):SND.say(4);ask(`<img src="${['raken','puolu','rauha','tutki'].includes(S.path)?'v_'+S.path:'voitto'}.jpg" alt="" class="iso"><h2>${PTH[S.path].n} voitti</h2><p>${x}</p><p class="dim">Peliaikaa kului ${mi} minuuttia${old&&mi<old?', uusi ennätys':''}. Kyliä ${S.vs.length}, ruutuja ${own(0)}. Voitettuja saagoja ${Object.keys(sg).length}/6.</p>${uu?`<div class="li"><h3>Uutta avautui</h3><p>${uu}.</p></div>`:''}<div class="row"><button class="go" data-a="new">Uusi saaga</button><button data-a="close:1">Jatka pelaamista</button></div>`)}
+/* Voitto päättää saagan: S.loppu pysäyttää pelin ja loppuikkuna palaa aina, kunnes aloitetaan uusi saaga. Ennen versiota 22 voitetut (won ilman loppua) saavat jatkua */
+function win(x){if(S.won)return;const v0=voitot();S.won=1;S.speed=0;const sg=saagat(),mi=S.t/60|0,old=sg[S.path];sg[S.path]=old?Math.min(old,mi):mi;try{localStorage.setItem('pv-saagat',JSON.stringify(sg));localStorage.setItem('pv-voitot',v0+1)}catch{}S.loppu={x,mi,e:old&&mi<old?1:0,u:UUTTA[v0+1]||''};save();SND.play('aika');S.path=='raken'?SND.say(3,4):SND.say(4);loppu()}
+function loppu(){const{x,mi,e,u}=S.loppu;ask(`<img src="${['raken','puolu','rauha','tutki'].includes(S.path)?'v_'+S.path:'voitto'}.jpg" alt="" class="iso"><h2>${PTH[S.path].n} voitti</h2><p>${x}</p><p class="dim">Peliaikaa kului ${mi} minuuttia${e?', uusi ennätys':''}. Kyliä ${S.vs.length}, ruutuja ${own(0)}. Voitettuja saagoja ${Object.keys(saagat()).length}/6.</p>${u?`<div class="li"><h3>Uutta avautui</h3><p>${u}.</p></div>`:''}<button class="go" data-a="new">Uusi saaga</button>`)}
 /* ---------- Piirtäminen ---------- */
 const I=k=>`<img class="i" src="i_${k}.webp" alt="">`;
 const fm=(n,d)=>n>=100000?Math.round(n/1000)+'k':n>=(d||10000)?(n/1000).toFixed(1).replace('.',',')+'k':String(Math.floor(n)),fr=n=>n<10?n.toFixed(1).replace('.',',')+'/min':n>=10000?Math.round(n/1000)+'k/min':fm(n,1000)+'/min',mm=s=>{s=Math.max(0,Math.ceil(s));return s<60?s+' s':(s/60|0)+' min '+(s%60)+' s'};
@@ -958,9 +960,9 @@ $('dlg').addEventListener('cancel',e=>{if(!S.t)e.preventDefault()});
  let wt;s.addEventListener('wheel',e=>{if(tab!='kartta'||!e.ctrlKey)return;e.preventDefault();alku(1,e.clientX,e.clientY);aseta(zoom*Math.exp(-e.deltaY*.01),e.clientX,e.clientY);clearTimeout(wt);wt=setTimeout(loppu,120)},{passive:false})}
 const KEY='pohjan-valtiaat-1',save=()=>{S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 function boot(d){let o=d?.S;try{o=o||JSON.parse(localStorage.getItem(KEY))}catch{}
- if((o?.v===1||o?.v===2)&&(o.t>0||o.alku)){load(o);const n=Math.min(14400,(Date.now()-(S.at||Date.now()))/1000|0);if(n>45&&S.speed){for(let i=0;i<n;i++)step(1,true);toast(`Olit poissa ${mm(n)}. Kylä teki töitä sillä aikaa.`)}if(n>300&&!d?.S)title(1)}else{fresh(nimi(),1);title()}
+ if((o?.v===1||o?.v===2)&&(o.t>0||o.alku)){load(o);const n=Math.min(14400,(Date.now()-(S.at||Date.now()))/1000|0);if(n>45&&S.speed&&!S.loppu){for(let i=0;i<n;i++)step(1,true);toast(`Olit poissa ${mm(n)}. Kylä teki töitä sillä aikaa.`)}if(n>300&&!d?.S&&!S.loppu)title(1)}else{fresh(nimi(),1);title()}
  draw();let p=performance.now(),k=0;
- setInterval(()=>{const n=performance.now(),dt=Math.min(1,(n-p)/1000);p=n;if(S.speed!==1&&!$('dlg').open&&iS<0)S.speed=1;if($('dlg').open||iS>=0||!S.speed||document.hidden){if(!document.hidden)draw();return}for(let i=0;i<S.speed;i++)step(dt);draw();if(++k%4==0){esiVuoro();kasaVihje()}if(k%20==0)save()},250);
+ setInterval(()=>{const n=performance.now(),dt=Math.min(1,(n-p)/1000);p=n;if(S.speed!==1&&!$('dlg').open&&iS<0)S.speed=1;if($('dlg').open||iS>=0||!S.speed||S.loppu||document.hidden){if(!document.hidden){draw();if(S.loppu&&iS<0&&!$('dlg').open)loppu()}return}for(let i=0;i<S.speed;i++)step(dt);draw();if(++k%4==0){esiVuoro();kasaVihje()}if(k%20==0)save()},250);
  addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(!$('dlg').open&&S.speed){const n=Math.min(14400,(Date.now()-S.at)/1000|0);for(let i=0;i<n;i++)step(1,true);save()}})}
 window.game={gl,draw,rkn,zone,farOk,zsum,vmul,LD,talk,trailS,known,mood_,SND,intro:n=>intro(n),get S(){return S},step,A,can,bcost,why,claimC,foundC,defOf,fight,see,nb,dist,V,hok,hpow,party,sel:i=>sel=i,own,amul,rate,kart,reveal,rAt,sgAt,guide:()=>A.guide(),battle,get sel_(){return[tab,bsel,S.tiles[sel]]}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({S}));hot?.ready?hot.ready(boot):boot(hot?.data);
