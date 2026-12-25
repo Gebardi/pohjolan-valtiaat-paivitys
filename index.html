@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fi"><head><meta charset="utf-8">
 <title>Pohjolan Valtiaat</title><link rel="manifest" href="peli.webmanifest"><link rel="icon" href="kuvake-192.png"><link rel="apple-touch-icon" href="kuvake-180.png"><meta name="theme-color" content="#121b1d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Valtiaat"><meta name="description" content="Pohjolan Valtiaat: suomalainen viikinkistrategiapeli selaimessa.">
-<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="pv-versio" content="22">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="pv-versio" content="23">
 <link rel="stylesheet" href="f/fontit.css">
 <style>
 :root{color-scheme:dark;--bg:#1c2829;--deep:#121b1d;--panel:#283738;--line:#43534f;--ink:#f4ecdc;--dim:#b9c0b2;--red:#f08a3c;--sun:#e8b64c;--ok:#86e3ae}
@@ -332,9 +332,9 @@ const cap=()=>S.vs.reduce((n,v)=>n+Math.round(50*1.42**v.b.varasto),0);
 const ZR=4,VD=4,VR=4,zone=i=>{let b=-1,d=ZR+1;S.vs.forEach((v,n)=>{const q=dist(v.i,i);if(q<d){d=q;b=n}});return b},farOk=i=>!S.vs.some(v=>dist(v.i,i)<VD)&&!RO().some(o=>S.riv[o].alive&&dist(S.riv[o].i,i)<VR);
 let zc={};const zsum=(v,k)=>{const q=(S.t|0)+'|'+S.claims+'|'+S.vs.map(v=>v.i).join();if(zc.q!==q||zc.S!==S){zc={q,S,z:S.vs.map(()=>({p:0,k:0,r:0,g:0}))};S.tiles.forEach((t,i)=>{if(t.o!==0)return;const n=zone(i);if(n>=0)for(const b in TR[t.t].b)zc.z[n][b]+=TR[t.t].b[b]})}return zc.z[S.vs.indexOf(v)]?.[k]||0};
 const tb=x=>x/(1+x*.6),vmul=(v,k)=>bonus(k)+tb(zsum(v,k)),bonus=k=>1+(S.perm?.[k]||0)+(S.sampo>2&&(!is('tutki')||S.won)?.25:0)+(S.lore||0)*.03+({p:S.tech.kirves,k:S.tech.hakku,r:S.tech.kastelu,g:S.tech.raha}[k]?(k=='g'?.25:.2):0)+hs('talous')+(S.bf?S.bf[0]:0)+(k=='g'?allies()*.1-(saarto()?.12:0):0)+(wl().b?.[k]||0);
-/* Kasat: koko pääkylän tuotanto, myös pieni perustuotto ilman rakennusta, kertyy kasoihin eikä mene itsestään varastoon, enintään kolmen minuutin verran. Itse keräämällä saa 10 % lisää. Pronssikaudesta alkaen apulainen tyhjentää yhden kasan 40 sekunnin välein. Poissa ollessa kaikki menee suoraan varastoon. */
-const kasT=k=>perus(k)*bonus(k)+vrate(S.vs[0],k)*vmul(S.vs[0],k),kasM=k=>Math.max(6,kasT(k)*180),kasN=k=>Math.floor((S.pile?.[k]||0)+1e-6),kasF=k=>kasN(k)>=Math.floor(kasM(k)),APU=40;
-function keraa(k,itse){const n=kasN(k),tila=cap()-S.res[k];if(n<1||tila<1)return 0;const ota=Math.min(n,Math.ceil(tila)),saa=Math.min(tila,itse?ota*1.1:ota);S.pile[k]-=ota;S.res[k]+=saa;return ota}
+/* Kasat: jokaisen kylän tuotanto kertyy kylän omiin kasoihin, enintään kolmen minuutin verran (pääkylä S.pile, muut v.pile). Pääkylän täysi kasa ei kasva, muista kylistä ylimenevä osa kulkee varastoon. Itse keräämällä saa 10 % lisää. Pronssikaudesta alkaen apulainen tyhjentää joka kylästä yhden kasan 40 sekunnin välein. Poissa ollessa kaikki menee suoraan varastoon. */
+const kasP=v=>v===S.vs[0]?S.pile??={}:v.pile??={},kasT=(k,v=V())=>(v===S.vs[0]?perus(k)*bonus(k):0)+vrate(v,k)*vmul(v,k),kasM=(k,v=V())=>Math.max(6,kasT(k,v)*180),kasN=(k,v=V())=>Math.floor((kasP(v)[k]||0)+1e-6),kasF=(k,v=V())=>kasN(k,v)>=Math.floor(kasM(k,v)),kasS=k=>S.vs.reduce((n,v)=>n+kasN(k,v),0),APU=40;
+function keraa(k,itse,v=V()){const n=kasN(k,v),tila=cap()-S.res[k];if(n<1||tila<1)return 0;const ota=Math.min(n,Math.ceil(tila)),saa=Math.min(tila,itse?ota*1.1:ota);kasP(v)[k]-=ota;S.res[k]+=saa;return ota}
 const allArmy=()=>S.vs.reduce((n,v)=>n+sum(v.army),0)+S.ms.reduce((n,m)=>n+(m.o===0?sum(m.a):0),0)+(S.sg||[]).reduce((n,g)=>n+sum(g.a)*2,0);
 /* Tahti: tuotanto kaudittain ja tavoitteen palkinto. Alussa niukkaa, jotta ehtii tutkia karttaa eikä vain korottaa taloja (mittaa: testit/selain/tahti.py) */
 /* Kulta tulee kylään vasta torin myötä. Ennen sitä sitä voi löytää vain saaliina, ja silloin se ilmestyy yläpalkkiin.
@@ -342,7 +342,7 @@ const allArmy=()=>S.vs.reduce((n,v)=>n+sum(v.army),0)+S.ms.reduce((n,m)=>n+(m.o=
 const puuttuu=k=>['p','k','r'].some(q=>!S.vs[0].b[MB[q]]&&S.res[k]<(B[MB[q]].c[k]||0)),
  perus=k=>S.vs[0].b[MB[k]]||puuttuu(k)?.05:0,kul=()=>S.age>0||S.res.g>=1;
 const TAHTI=[.7,.8,1.15,1.4],palk=q=>Math.round(2+q/2+Math.max(0,q-10)*3);
-const MB={p:'saha',k:'louhos',r:'pelto',g:'tori'},vrate=(v,k)=>{const l=v.b[MB[k]];return .08*TAHTI[S.age]*l**.85*1.03**l*(v.sp==k?1.3:1)*(.4+.6*(v.loy??100)/100)*(v===S.vs[0]?1:.75)};
+const MB={p:'saha',k:'louhos',r:'pelto',g:'tori'},vrate=(v,k)=>{const l=v.b[MB[k]];return .08*TAHTI[S.age]*l**.85*1.03**l*(v.sp==k?1.3:1)*(.4+.6*(v.loy??100)/100)};
 const rate=k=>(k=='g'?roadG()*bonus(k):0)+(perus(k)*bonus(k)+S.vs.reduce((n,v)=>n+vrate(v,k)*vmul(v,k),0))-(k=='r'?allArmy()*.004:0);
 const knr=()=>S.vs.reduce((n,v)=>{const l=v.b.koulu;return n+(l?.012+.013*l*1.06**l:0)},0)*(S.tech.kirjoitus?1.35:1)*(wl().kn||1);
 const lv=id=>V().b[id]+V().q.filter(q=>q.id==id).length;
@@ -393,12 +393,12 @@ function loot(x){const h=S.hero;if(!h)return'';if(!h.eq[x.s])h.eq[x.s]=x;else{h.
 function xp(n){const h=S.hero;if(!h)return;h.xp+=Math.round(n);while(h.xp>=need(h.lv)){h.xp-=need(h.lv);h.lv++;h.pt++;h.hp=Math.min(100,h.hp+30);log(`${HC[h.c].n} nousi tasolle ${h.lv}. Jaa taitopiste.`,1)}}
 /* ---------- Aika ---------- */
 const ttime=(u,v)=>U[u].s/(is('sota')?1.35:1)/(1+.15*(v.b.kasarmi-1)),vn=v=>S.vs.length>1?v.name+': ':'';
-/* Jos ruoka on loppu eikä sitä kerry, sotilaita palaa kotitiloilleen yksi kerrallaan. Ilman tätä liian iso armeija jumitti koko pelin */
-function nalka(dt){if(S.res.r>=1||rate('r')>=.03){S.nk=8;return}if((S.nk=(S.nk??8)-dt)>0)return;S.nk=8;const v=[...S.vs].sort((a,b)=>sum(b.army)-sum(a.army))[0],u=UK.filter(u=>v.army[u]).sort((a,b)=>v.army[b]-v.army[a])[0];if(!u)return;v.army[u]--;dirty=true;if(!(S.t-S.nh<90)){S.nh=S.t;log('Ruoka ei riitä koko armeijalle. Sotilaita palaa kotitiloilleen, kunnes ruokaa taas kertyy.',1)}}
+/* Jos ruoka on loppu eikä sitä kerry, haetaan ensin ruoka kylien kasoista. Jos sitä ei ole edes minuutiksi, sotilaita palaa kotitiloilleen yksi kerrallaan. Ilman tätä liian iso armeija jumitti koko pelin */
+function nalka(dt){if(S.res.r>=1||rate('r')>=.03){S.nk=8;return}if((S.nk=(S.nk??8)-dt)>0)return;S.nk=8;for(const v of S.vs)keraa('r',0,v);if(S.res.r>=syo()*60)return;const v=[...S.vs].sort((a,b)=>sum(b.army)-sum(a.army))[0],u=UK.filter(u=>v.army[u]).sort((a,b)=>v.army[b]-v.army[a])[0];if(!u)return;v.army[u]--;dirty=true;if(!(S.t-S.nh<90)){S.nh=S.t;log('Ruoka ei riitä koko armeijalle. Sotilaita palaa kotitiloilleen, kunnes ruokaa taas kertyy.',1)}}
 function step(dt,off){if(S.loppu)return;
  S.t+=dt;const C=cap();
- S.pile??={};for(const k of RK){const K=off?0:kasT(k);if(K)S.pile[k]=Math.max(S.pile[k]||0,Math.min(kasM(k),(S.pile[k]||0)+K*dt));const n=S.res[k]+(rate(k)-K)*dt;S.res[k]=Math.max(0,S.res[k]>C?Math.min(S.res[k],n):Math.min(C,n))}
- if(!off&&S.age>0&&(S.apu=(S.apu??APU)-dt)<=0){S.apu=APU;const k=RK.filter(k=>kasN(k)&&cap()-S.res[k]>=1).sort((a,b)=>S.pile[b]/kasM(b)-S.pile[a]/kasM(a))[0];if(k&&keraa(k))kasaLento(k,2)}
+ for(const k of RK){let y=0;if(!off)for(const v of S.vs){const K=kasT(k,v);if(!K)continue;const P=kasP(v),o=P[k]||0,u=Math.max(o,Math.min(kasM(k,v),o+K*dt));y+=v===S.vs[0]?K*dt:u-o;P[k]=u}const n=S.res[k]+rate(k)*dt-y;S.res[k]=Math.max(0,S.res[k]>C?Math.min(S.res[k],n):Math.min(C,n))}
+ if(!off&&S.age>0&&(S.apu=(S.apu??APU)-dt)<=0){S.apu=APU;for(const v of S.vs){const k=RK.filter(k=>kasN(k,v)&&cap()-S.res[k]>=1).sort((a,b)=>kasP(v)[b]/kasM(b,v)-kasP(v)[a]/kasM(a,v))[0];if(k&&keraa(k,0,v)&&v===V())kasaLento(k,2)}}
  S.kn+=knr()*dt;if(S.bf&&(S.bf[1]-=dt)<=0)S.bf=null;
  if(S.hero&&(!S.hero.out||S.hero.od!=null))S.hero.hp=Math.min(100,S.hero.hp+(S.hero.out?.08:.15)*dt);
  if(S.ageL>0&&(S.ageL-=dt)<=0){S.ageL=0;for(const u of UK)(S.var??={})[u]=taso(u);S.age++;dirty=true;log(`${AGES[S.age]} alkoi. Uusia joukkoja, tekniikoita ja kyläpaikkoja on tarjolla.`,!!off);if(!off)ageCard()}
@@ -810,8 +810,8 @@ function lento(k,x,y,m,d=0){const n=RK.indexOf(k),c=$('res').children[n]?.queryS
   if(a&&!i)a.finished.then(()=>$('res').children[n]?.querySelector('.i')?.animate([{transform:'scale(1)'},{transform:'scale(1.55)'},{transform:'scale(1)'}],{duration:420,easing:'ease-out'})).catch(()=>{})}}
 /* Kasojen paikat kylän kuvassa ja piirto */
 const KP={p:[505,425],k:[64,438],r:[128,612],g:[245,712]};
-function kasaLento(k,m){if(tab!='kyla'||S.cv||!nakyy())return;const sv=$('stage').querySelector('svg');if(!sv)return;const a=sv.getScreenCTM();lento(k,a.e+KP[k][0]*a.a,a.f+KP[k][1]*a.d,m)}
-function kasat(){const e=$('kasat');if(!e)return;if(!e.firstChild)last.kasat='';put('kasat',S.cv||!S.vs[0].b.saha?'':RK.filter(k=>kasN(k)>0).map(k=>{const[x,y]=KP[k],n=kasN(k),F=kasF(k),q=n/kasM(k),im=(a,b,z)=>`<image href="i_${k}.webp" x="${a-z/2}" y="${b-z}" width="${z}" height="${z}"/>`;
+function kasaLento(k,m){if(tab!='kyla'||!nakyy())return;const sv=$('stage').querySelector('svg');if(!sv)return;const a=sv.getScreenCTM();lento(k,a.e+KP[k][0]*a.a,a.f+KP[k][1]*a.d,m)}
+function kasat(){const e=$('kasat');if(!e)return;if(!e.firstChild)last.kasat='';put('kasat',!S.vs[0].b.saha?'':RK.filter(k=>kasN(k)>0).map(k=>{const[x,y]=KP[k],n=kasN(k),F=kasF(k),q=n/kasM(k),im=(a,b,z)=>`<image href="i_${k}.webp" x="${a-z/2}" y="${b-z}" width="${z}" height="${z}"/>`;
  return`<g data-a="keraa:${k}" role="button" aria-label="Kerää ${R[k]}: ${n}${F?', kasa täynnä':''}" transform="translate(${x} ${y})"><circle r="58" cy="-8" fill="#0000"/><g transform="scale(.85)">${F?'<ellipse class="fi" rx="66" ry="30" cy="6" fill="#ffd36a" opacity=".7"/>':''}<ellipse rx="54" ry="15" cy="16" fill="#0007"/><g class="${F||!S.kt?'bob':''}">${q>.55?im(-32,2,78):''}${q>.25?im(32,4,78):''}${im(0,24,92)}</g><text y="58" text-anchor="middle" font-size="35" font-weight="800" fill="${F?'#ffd36a':'#fff3d6'}" stroke="#1a0f08" stroke-width="7" paint-order="stroke" stroke-linejoin="round">${F?'Täynnä':n}</text></g></g>`}).join(''))}
 let kvi=0;function kasaVihje(){if(S.kt||kvi||tab!='kyla'||S.cv||!nakyy()||$('toast').classList.contains('on')||!RK.some(k=>kasN(k)>1))return;kvi=1;toast('Napauta tavarakasaa, niin se menee varastoon.')}
 function juhla(id){if(tab!='kyla'||!nakyy())return;const g=document.querySelector(`#stage [data-a="b:${id}"]`),w=$('sw').getBoundingClientRect();if(!g)return;const r=g.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;if(x<w.left||x>w.right||y<w.top||y>w.bottom)return;
@@ -823,13 +823,13 @@ function draw(){if(down||!S)return;
  $('nm').textContent=V().name;const C=cap();
  
  put('res',RK.map(k=>{return`<div class="${k=='r'&&vilja()<1?'full vah':S.res[k]>=C-1?'full':''}" ${k=='g'&&!kul()?'hidden':''}>${k=='r'&&vilja()<1?`<span class="vil" style="--v:${vilja()}">${I(k)}</span>`:I(k)} <b>${fm(S.res[k])}</b>${k=='r'&&vilja()<1?'<small>vähenee</small>':S.res[k]>=C-1?'<small>täynnä</small>':''}</div>`}).join('')+`<div>${I('t')} <b>${fm(S.kn)}</b></div>`);
- const dot={sankari:!S.hero||S.hero.pt||(S.adv.length&&hok()),kartta:(S.ev||S.hero?.od!=null)&&tab!='kartta',kyla:tab!='kyla'&&S.age<1&&RK.some(k=>kasN(k)&&kasF(k))};
+ const dot={sankari:!S.hero||S.hero.pt||(S.adv.length&&hok()),kartta:(S.ev||S.hero?.od!=null)&&tab!='kartta',kyla:tab!='kyla'&&S.age<1&&S.vs.some(v=>RK.some(k=>kasN(k,v)&&kasF(k,v)))};
  put('nav',[['kartta','Kartta'],['kyla','Kylä'],['armeija','Armeija'],['sankari','Sankari'],['tieto','Tieto']].filter(([k])=>tabOpen(k)).map(([k,n])=>`<button id="nav-${k}" data-a="tab:${k}" aria-current="${tab==k}" class="${dot[k]?'dot':''}"><img class="nvi" src="${{kartta:'m2',kyla:'i_talo',armeija:'i_kirveet',sankari:'i_kypara',tieto:'i_t'}[k]}.webp" alt=""><span>${n}</span></button>`).join(''));
  $('main').className=tab=='kartta'?'mapv'+(big?' big':''):tab=='kyla'?'vilv':'nostage';{const f=$('fs');f.hidden=tab!='kartta';f.setAttribute('aria-pressed',big);f.setAttribute('aria-label',big?'Näytä tiedot':'Kartta koko ruudulle')}
  const sg=tab=='kyla'?Object.keys(B).map(k=>!why(k)&&can(bcost(k))?1:0).join(''):''+can(claimC())+!!S.cl;if(sg!==last.sg){last.sg=sg;dirty=true}
  const v=tab=='kyla'?'v':'m';$('zoom').hidden=v=='v';if(dirty||last.view!==v){const nw=last.view!==v;last.view=v;dirty=false;if(put('stage',v=='v'?vilSvg():mapSvg()))$('stage').getAnimations?.({subtree:true}).forEach(a=>{if(a.animationName!='nouse')a.startTime=0});if(nw&&v=='v')$('stage').scrollTop=0;if(v=='m'&&(nw||center)&&$('stage').clientWidth){center=false;focusSel()}}kasat();
  try{put('panel',P[tab]())}catch(e){console.error(e)}bubble();hintUI();live()}
-const wait=x=>{const C=cap();let m=0,h=0;for(const p of x.split(',')){const[k,v]=p.split(':');if(v>C)return'Suurenna ensin varastoa';const d=v-S.res[k];if(d>0){if(kasN(k)*1.1>=d){h=1;continue}const q=rate(k);if(q<=0)return R[k]+' ei riitä';m=Math.max(m,d/q)}}return m?'Varaa tähän '+mm(m)+' päästä':h?'Kerää tavarat kylästä':''};
+const wait=x=>{const C=cap();let m=0,h=0;for(const p of x.split(',')){const[k,v]=p.split(':');if(v>C)return'Suurenna ensin varastoa';const d=v-S.res[k];if(d>0){if(kasS(k)*1.1>=d){h=1;continue}const q=rate(k);if(q<=0)return R[k]+' ei riitä';m=Math.max(m,d/q)}}return m?'Varaa tähän '+mm(m)+' päästä':h?S.vs.length>1?'Kerää tavarat kylistä':'Kerää tavarat kylästä':''};
 function live(){document.querySelectorAll('[data-wait]').forEach(e=>e.textContent=wait(e.dataset.wait));
  const c=V(),L={q0:c.q[0]&&mm(c.q[0].l),q1:c.q[1]&&mm(c.q[1].l),age:mm(S.ageL),cl:S.cl&&mm(S.cl.l),tq:c.tq[0]&&mm(c.tq[0].l)+' päästä',tqa:c.tq[0]&&mm(c.tq.reduce((n,q,i)=>n+(i?q.n:q.n-1)*ttime(q.u,c)+(i?0:q.l),0)),kn:fm(S.kn),hp:S.hero&&(S.hero.hp|0)+' / 100'};RO().forEach(o=>L['pc'+o]=mm(S.riv[o].peace));
  document.querySelectorAll('[data-live]').forEach(e=>e.textContent=L[e.dataset.live]||'');if(S.cl)$('clr')?.setAttribute('stroke-dasharray',(100*(1-S.cl.l/S.cl.tot)).toFixed(1)+' 100');document.querySelectorAll('[data-w]').forEach(e=>e.style.width=S.hero.hp+'%');
@@ -886,7 +886,7 @@ const A={
  heti(k){const v=V(),i=v.q.findIndex(q=>q.id==k),q=v.q[i];if(!q||k=='ihme'||i>=rkn(v)||S.res.g<heti(q))return;S.res.g-=heti(q);q.l=0;dirty=true},up(k){const c=bcost(k);if(why(k)||!can(c))return;const l=btime(k);pay(c);V().q.push({id:k,l,tot:l});dirty=true},
  age(){if(S.age>2)return;const{hall,s,...c}=AGEC[S.age+1];if(S.ageL||one('talo')<hall||S.vs.length<VREQ[S.age+1]||!can(c))return;pay(c);S.ageL=s},
  claim(){const c=claimC(),t=S.tiles[sel];if(S.cl){toast('Väki valtaa jo toista ruutua. Odota, että se valmistuu.');return}if(!can(c)||t.o>=0||t.c||!nb(sel).some(k=>k>=0&&S.tiles[k].o===0))return;pay(c);const l=claimS();S.cl={i:sel,l,tot:l,c};dirty=true},
- found(){const c=foundC();if(!can(c)||S.tiles[sel].o!==0||S.fn+1>=VLIM[S.age]||!farOk(sel))return;pay(c);const v=mkV(nimi(...S.vs.map(v=>v.name)),sel,1);v.b.talo=2;v.b.koulu=v.b.paja=v.b.muuri=0;S.fn++;S.vs.push(v);S.cv=S.vs.length-1;S.adv=S.adv.filter(a=>a.i!==sel);log(`${v.name} perustettiin. Erikoisala: ${R[v.sp]}.`,1);see()},
+ found(){const c=foundC();if(!can(c)||S.tiles[sel].o!==0||S.fn+1>=VLIM[S.age]||!farOk(sel))return;pay(c);const v=mkV(nimi(...S.vs.map(v=>v.name)),sel,1);v.b.talo=2;v.b.koulu=v.b.paja=v.b.muuri=0;S.fn++;S.vs.push(v);S.cv=S.vs.length-1;S.adv=S.adv.filter(a=>a.i!==sel);log(`${v.name} perustettiin. Erikoisala: ${R[v.sp]}. Kerää sen tavarat kylänäkymässä.`,1);see()},
  road(){const b=vAt(sel),c=roadC(S.cv,b);if(b<0||b===S.cv||hasRoad(S.cv,b)||!can(c))return;pay(c);S.roads.push([S.cv,b]);dirty=true;log(`Tie valmistui: ${V().name}–${S.vs[b].name}.`,1)},
  trade(o){o=+o;const q=S.riv[o],f=offer(o);if(!q.alive||!(q.peace>0||q.ally||o==2&&q.m>=40)||S.res[f.a]<f.n||S.ms.some(m=>m.tr===o))return;S.res[f.a]-=f.n;const l=dist(S.vs[0].i,q.i)*6;S.ms.push({o:0,tr:o,from:S.vs[0].i,to:q.i,home:0,a:noArmy(),l,tot:l,loot:{[f.b]:f.m}});log(`Kauppaseurue lähti: ${RIV[o].n}.`,1)},
  att(){if(S.tiles[sel].o!==0)go(sel,{})},sieg(){if(rAt(sel))go(sel,{sg:1})},lift(){const g=sgAt(sel);if(g)lift(g,'Piiritys purettiin. Joukot palaavat kotiin.')},
